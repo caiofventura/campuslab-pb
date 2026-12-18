@@ -1,343 +1,213 @@
+import exception.RegraNegocioException;
+import model.Emprestimo;
+import model.Equipamento;
+import model.ResponsavelLaboratorio;
+import model.Solicitante;
+import model.StatusEquipamento;
+import model.Usuario;
+import service.CampusLabService;
+
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Scanner;
 
 public class CampusLab {
 
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
+        CampusLabService service = new CampusLabService();
 
-        String nomeUsuario = "Caio Ventura";
-        int matriculaUsuario = 202601;
-        boolean usuarioAtivo = true;
-        int emprestimosSimultaneos = 0;
-        int limiteSimultaneo = 2;
-        int prazoMaximoDias = 7;
-        int diaAtual = 10;
-        int totalDevolucoesHistorico = 0;
+        ResponsavelLaboratorio responsavel = new ResponsavelLaboratorio(
+                100001, "Carlos Mendes", "carlos@campuslab.edu.br", "Laboratorio Central"
+        );
+        Solicitante solicitante = new Solicitante(
+                202601, "Caio Ventura", "caio@campuslab.edu.br", "Aluno"
+        );
+        Solicitante professor = new Solicitante(
+                202602, "Leonardo Gloria", "leonardo@campuslab.edu.br", "Professor"
+        );
 
-        int patrimonio1 = 1001;
-        String nomeEq1 = "Notebook Dell";
-        String categoriaEq1 = "Informatica";
-        int statusEq1 = 1;
-        int retiradaEq1 = 0;
-        int previstoEq1 = 0;
+        service.cadastrarUsuario(responsavel);
+        service.cadastrarUsuario(solicitante);
+        service.cadastrarUsuario(professor);
 
-        int patrimonio2 = 1002;
-        String nomeEq2 = "Projetor Epson";
-        String categoriaEq2 = "Audiovisual";
-        int statusEq2 = 1;
-        int retiradaEq2 = 0;
-        int previstoEq2 = 0;
+        service.cadastrarEquipamento(responsavel, new Equipamento(1001, "Notebook Dell", "i7 16GB", "Informatica"));
+        service.cadastrarEquipamento(responsavel, new Equipamento(1002, "Projetor Epson", "Full HD", "Audiovisual"));
+        service.cadastrarEquipamento(responsavel, new Equipamento(1003, "Camera Canon", "EOS 18-55mm", "Fotografia"));
+        service.cadastrarEquipamento(responsavel, new Equipamento(1004, "Notebook Dell", "i7 16GB", "Informatica"));
 
-        int patrimonio3 = 1003;
-        String nomeEq3 = "Camera Canon";
-        String categoriaEq3 = "Fotografia";
-        int statusEq3 = 1;
-        int retiradaEq3 = 0;
-        int previstoEq3 = 0;
-
+        Usuario usuarioAtual = solicitante;
+        LocalDate dataAtual = LocalDate.of(2026, 4, 10);
         int opcao = -1;
 
         while (opcao != 0) {
-            boolean atraso1 = (statusEq1 == 3) && (diaAtual > previstoEq1);
-            boolean atraso2 = (statusEq2 == 3) && (diaAtual > previstoEq2);
-            boolean atraso3 = (statusEq3 == 3) && (diaAtual > previstoEq3);
-            boolean possuiAtraso = atraso1 || atraso2 || atraso3;
-
-            System.out.println("\n=== CAMPUSLAB (Dia atual: " + diaAtual + ") ===");
-            System.out.println("Solicitante: " + nomeUsuario + " | Matricula: " + matriculaUsuario
-                    + " | Ativo: " + (usuarioAtivo ? "Sim" : "Nao")
-                    + " | Emprestimos simultaneos: " + emprestimosSimultaneos + "/" + limiteSimultaneo
-                    + " | Em atraso: " + (possuiAtraso ? "Sim" : "Nao"));
+            System.out.println("\n=== CAMPUSLAB (Data atual: " + dataAtual + ") ===");
+            System.out.println(usuarioAtual.obterResumo());
+            if (usuarioAtual.podeSolicitarEmprestimo()) {
+                Solicitante s = (Solicitante) usuarioAtual;
+                System.out.println("Emprestimos simultaneos: " + service.contarSimultaneos(s) + "/"
+                        + CampusLabService.LIMITE_SIMULTANEO
+                        + " | Em atraso: " + (service.possuiAtraso(s, dataAtual) ? "Sim" : "Nao"));
+            }
             System.out.println("1 - Consultar equipamentos");
             System.out.println("2 - Solicitar emprestimo (Solicitante)");
             System.out.println("3 - Cancelar solicitacao (Solicitante)");
             System.out.println("4 - Analisar solicitacao e confirmar retirada (Responsavel)");
             System.out.println("5 - Registrar devolucao (Responsavel)");
             System.out.println("6 - Gerenciar manutencao (Responsavel)");
-            System.out.println("7 - Avancar dia atual (Simulacao de prazo)");
-            System.out.println("8 - Alternar status ativo/inativo do solicitante");
+            System.out.println("7 - Avancar data atual (Simulacao de prazo)");
+            System.out.println("8 - Alternar status ativo/inativo de usuario (Responsavel)");
+            System.out.println("9 - Consultar historico de emprestimos");
+            System.out.println("10 - Cadastrar novo equipamento (Responsavel)");
+            System.out.println("11 - Trocar usuario logado (202601, 202602 ou 100001)");
             System.out.println("0 - Sair");
             System.out.print("Escolha uma opcao: ");
-            opcao = scanner.nextInt();
 
-            switch (opcao) {
-                case 1:
-                    System.out.println("\n--- Inventario CampusLab ---");
-                    exibirEquipamento(patrimonio1, nomeEq1, categoriaEq1, statusEq1, retiradaEq1, previstoEq1, diaAtual);
-                    exibirEquipamento(patrimonio2, nomeEq2, categoriaEq2, statusEq2, retiradaEq2, previstoEq2, diaAtual);
-                    exibirEquipamento(patrimonio3, nomeEq3, categoriaEq3, statusEq3, retiradaEq3, previstoEq3, diaAtual);
-                    System.out.println("Historico de emprestimos finalizados: " + totalDevolucoesHistorico);
-                    break;
+            try {
+                opcao = Integer.parseInt(scanner.nextLine().trim());
 
-                case 2:
-                    if (!usuarioAtivo) {
-                        System.out.println("Operacao negada: usuario com cadastro inativo.");
+                switch (opcao) {
+                    case 1:
+                        System.out.println("\n--- Inventario CampusLab ---");
+                        for (Equipamento eq : service.getEquipamentos()) {
+                            System.out.println(eq);
+                        }
+                        int[] contagem = service.contarPorStatus();
+                        StatusEquipamento[] listaStatus = StatusEquipamento.values();
+                        System.out.println("Resumo do inventario:");
+                        for (int i = 0; i < listaStatus.length; i++) {
+                            System.out.println(" - " + listaStatus[i] + ": " + contagem[i]);
+                        }
                         break;
-                    }
-                    if (possuiAtraso) {
-                        System.out.println("Operacao negada: usuario possui equipamento com devolucao em atraso.");
+
+                    case 2:
+                        System.out.print("Informe o codigo de patrimonio (ex: 1001): ");
+                        int patrimonioPedido = Integer.parseInt(scanner.nextLine().trim());
+                        Emprestimo criado = service.solicitarEmprestimo(usuarioAtual, patrimonioPedido, dataAtual);
+                        System.out.println("Solicitacao registrada: " + criado.exibirLinha(dataAtual));
                         break;
-                    }
-                    if (emprestimosSimultaneos >= limiteSimultaneo) {
-                        System.out.println("Operacao negada: limite maximo de " + limiteSimultaneo + " emprestimos simultaneos atingido.");
+
+                    case 3:
+                        System.out.print("Informe o ID do emprestimo para cancelar: ");
+                        int idCancelar = Integer.parseInt(scanner.nextLine().trim());
+                        service.cancelarSolicitacao(usuarioAtual, idCancelar);
+                        System.out.println("Solicitacao #" + idCancelar + " cancelada. Equipamento voltou a ficar disponivel.");
                         break;
-                    }
 
-                    System.out.print("Informe o numero do equipamento (1, 2 ou 3): ");
-                    int escolhaPedido = scanner.nextInt();
+                    case 4:
+                        System.out.print("Informe o ID da solicitacao pendente: ");
+                        int idAnalise = Integer.parseInt(scanner.nextLine().trim());
+                        System.out.print("Digite 1 para Autorizar e confirmar retirada ou 2 para Rejeitar: ");
+                        int decisao = Integer.parseInt(scanner.nextLine().trim());
 
-                    if (escolhaPedido == 1) {
-                        if (statusEq1 == 1) {
-                            statusEq1 = 2;
-                            emprestimosSimultaneos++;
-                            System.out.println("Solicitacao registrada. Equipamento " + patrimonio1 + " reservado e aguardando analise.");
+                        if (decisao == 1) {
+                            service.autorizarERetirar(usuarioAtual, idAnalise, dataAtual);
+                            Emprestimo emp = service.buscarEmprestimo(idAnalise);
+                            System.out.println("Emprestimo ativo. Devolucao prevista ate " + emp.getDataPrevistaDevolucao() + ".");
+                        } else if (decisao == 2) {
+                            service.rejeitarSolicitacao(usuarioAtual, idAnalise);
+                            System.out.println("Solicitacao rejeitada. Equipamento retornou para disponivel.");
                         } else {
-                            System.out.println("Operacao negada: equipamento nao esta disponivel (" + textoStatus(statusEq1) + ").");
+                            throw new IllegalArgumentException("Decisao invalida.");
                         }
-                    } else if (escolhaPedido == 2) {
-                        if (statusEq2 == 1) {
-                            statusEq2 = 2;
-                            emprestimosSimultaneos++;
-                            System.out.println("Solicitacao registrada. Equipamento " + patrimonio2 + " reservado e aguardando analise.");
-                        } else {
-                            System.out.println("Operacao negada: equipamento nao esta disponivel (" + textoStatus(statusEq2) + ").");
-                        }
-                    } else if (escolhaPedido == 3) {
-                        if (statusEq3 == 1) {
-                            statusEq3 = 2;
-                            emprestimosSimultaneos++;
-                            System.out.println("Solicitacao registrada. Equipamento " + patrimonio3 + " reservado e aguardando analise.");
-                        } else {
-                            System.out.println("Operacao negada: equipamento nao esta disponivel (" + textoStatus(statusEq3) + ").");
-                        }
-                    } else {
-                        System.out.println("Equipamento invalido.");
-                    }
-                    break;
-
-                case 3:
-                    System.out.print("Informe o numero do equipamento para cancelar solicitacao (1, 2 ou 3): ");
-                    int escolhaCancelar = scanner.nextInt();
-
-                    if (escolhaCancelar == 1) {
-                        if (statusEq1 == 2) {
-                            statusEq1 = 1;
-                            emprestimosSimultaneos--;
-                            System.out.println("Solicitacao cancelada. Equipamento " + patrimonio1 + " voltou a ficar disponivel.");
-                        } else if (statusEq1 == 3) {
-                            System.out.println("Operacao negada: retirada ja registrada. Realize o processo de devolucao.");
-                        } else {
-                            System.out.println("Operacao negada: nao ha solicitacao aguardando analise para este equipamento.");
-                        }
-                    } else if (escolhaCancelar == 2) {
-                        if (statusEq2 == 2) {
-                            statusEq2 = 1;
-                            emprestimosSimultaneos--;
-                            System.out.println("Solicitacao cancelada. Equipamento " + patrimonio2 + " voltou a ficar disponivel.");
-                        } else if (statusEq2 == 3) {
-                            System.out.println("Operacao negada: retirada ja registrada. Realize o processo de devolucao.");
-                        } else {
-                            System.out.println("Operacao negada: nao ha solicitacao aguardando analise para este equipamento.");
-                        }
-                    } else if (escolhaCancelar == 3) {
-                        if (statusEq3 == 2) {
-                            statusEq3 = 1;
-                            emprestimosSimultaneos--;
-                            System.out.println("Solicitacao cancelada. Equipamento " + patrimonio3 + " voltou a ficar disponivel.");
-                        } else if (statusEq3 == 3) {
-                            System.out.println("Operacao negada: retirada ja registrada. Realize o processo de devolucao.");
-                        } else {
-                            System.out.println("Operacao negada: nao ha solicitacao aguardando analise para este equipamento.");
-                        }
-                    } else {
-                        System.out.println("Equipamento invalido.");
-                    }
-                    break;
-
-                case 4:
-                    System.out.print("Informe o numero do equipamento com solicitacao pendente (1, 2 ou 3): ");
-                    int escolhaAnalise = scanner.nextInt();
-                    int statusSelecionado = 0;
-
-                    if (escolhaAnalise == 1) {
-                        statusSelecionado = statusEq1;
-                    } else if (escolhaAnalise == 2) {
-                        statusSelecionado = statusEq2;
-                    } else if (escolhaAnalise == 3) {
-                        statusSelecionado = statusEq3;
-                    } else {
-                        System.out.println("Equipamento invalido.");
                         break;
-                    }
 
-                    if (statusSelecionado != 2) {
-                        System.out.println("Operacao negada: este equipamento nao possui solicitacao aguardando analise.");
-                        break;
-                    }
-
-                    System.out.print("Digite 1 para Autorizar e confirmar retirada ou 2 para Rejeitar: ");
-                    int decisao = scanner.nextInt();
-
-                    if (decisao == 1) {
-                        int dataPrevista = diaAtual + prazoMaximoDias;
-                        if (escolhaAnalise == 1) {
-                            statusEq1 = 3;
-                            retiradaEq1 = diaAtual;
-                            previstoEq1 = dataPrevista;
-                        } else if (escolhaAnalise == 2) {
-                            statusEq2 = 3;
-                            retiradaEq2 = diaAtual;
-                            previstoEq2 = dataPrevista;
-                        } else {
-                            statusEq3 = 3;
-                            retiradaEq3 = diaAtual;
-                            previstoEq3 = dataPrevista;
-                        }
-                        System.out.println("Emprestimo ativo. Retirada no dia " + diaAtual + " com devolucao prevista ate o dia " + dataPrevista + ".");
-                    } else if (decisao == 2) {
-                        if (escolhaAnalise == 1) {
-                            statusEq1 = 1;
-                        } else if (escolhaAnalise == 2) {
-                            statusEq2 = 1;
-                        } else {
-                            statusEq3 = 1;
-                        }
-                        emprestimosSimultaneos--;
-                        System.out.println("Solicitacao rejeitada. Equipamento retornou para disponivel.");
-                    } else {
-                        System.out.println("Decisao invalida.");
-                    }
-                    break;
-
-                case 5:
-                    System.out.print("Informe o numero do equipamento para devolucao (1, 2 ou 3): ");
-                    int escolhaDev = scanner.nextInt();
-
-                    if (escolhaDev == 1 && statusEq1 == 3) {
-                        if (diaAtual > previstoEq1) {
-                            System.out.println("Devolucao registrada com " + (diaAtual - previstoEq1) + " dia(s) de atraso.");
+                    case 5:
+                        System.out.print("Informe o ID do emprestimo para devolucao: ");
+                        int idDev = Integer.parseInt(scanner.nextLine().trim());
+                        service.registrarDevolucao(usuarioAtual, idDev, dataAtual);
+                        Emprestimo devolvido = service.buscarEmprestimo(idDev);
+                        long diasAtraso = devolvido.calcularDiasAtraso(dataAtual);
+                        if (diasAtraso > 0) {
+                            System.out.println("Devolucao registrada com " + diasAtraso + " dia(s) de atraso.");
                         } else {
                             System.out.println("Devolucao registrada dentro do prazo.");
                         }
-                        statusEq1 = 1;
-                        retiradaEq1 = 0;
-                        previstoEq1 = 0;
-                        emprestimosSimultaneos--;
-                        totalDevolucoesHistorico++;
-                    } else if (escolhaDev == 2 && statusEq2 == 3) {
-                        if (diaAtual > previstoEq2) {
-                            System.out.println("Devolucao registrada com " + (diaAtual - previstoEq2) + " dia(s) de atraso.");
-                        } else {
-                            System.out.println("Devolucao registrada dentro do prazo.");
+                        break;
+
+                    case 6:
+                        System.out.print("Informe o codigo de patrimonio para manutencao: ");
+                        int patManut = Integer.parseInt(scanner.nextLine().trim());
+                        String msg = service.gerenciarManutencao(usuarioAtual, patManut);
+                        System.out.println(msg);
+                        break;
+
+                    case 7:
+                        System.out.print("Quantos dias deseja avancar? ");
+                        int diasAvancar = Integer.parseInt(scanner.nextLine().trim());
+                        if (diasAvancar <= 0) {
+                            throw new IllegalArgumentException("Informe um numero positivo de dias.");
                         }
-                        statusEq2 = 1;
-                        retiradaEq2 = 0;
-                        previstoEq2 = 0;
-                        emprestimosSimultaneos--;
-                        totalDevolucoesHistorico++;
-                    } else if (escolhaDev == 3 && statusEq3 == 3) {
-                        if (diaAtual > previstoEq3) {
-                            System.out.println("Devolucao registrada com " + (diaAtual - previstoEq3) + " dia(s) de atraso.");
+                        dataAtual = dataAtual.plusDays(diasAvancar);
+                        System.out.println("Data atual atualizada para " + dataAtual + ".");
+                        break;
+
+                    case 8:
+                        System.out.print("Informe a matricula do usuario alvo (ex: 202601): ");
+                        int matAlvo = Integer.parseInt(scanner.nextLine().trim());
+                        service.alternarStatusUsuario(usuarioAtual, matAlvo);
+                        Usuario alterado = service.buscarUsuario(matAlvo);
+                        System.out.println("Situacao cadastral alterada: " + alterado.obterResumo());
+                        break;
+
+                    case 9:
+                        List<Emprestimo> historico = service.consultarHistorico(usuarioAtual);
+                        System.out.println("\n--- Historico de Emprestimos ---");
+                        if (historico.isEmpty()) {
+                            System.out.println("Nenhum emprestimo registrado.");
                         } else {
-                            System.out.println("Devolucao registrada dentro do prazo.");
+                            for (Emprestimo emp : historico) {
+                                System.out.println(emp.exibirLinha(dataAtual));
+                            }
                         }
-                        statusEq3 = 1;
-                        retiradaEq3 = 0;
-                        previstoEq3 = 0;
-                        emprestimosSimultaneos--;
-                        totalDevolucoesHistorico++;
-                    } else {
-                        System.out.println("Operacao negada: apenas emprestimos ativos podem receber devolucao.");
-                    }
-                    break;
+                        break;
 
-                case 6:
-                    System.out.print("Informe o numero do equipamento para manutencao (1, 2 ou 3): ");
-                    int escolhaManut = scanner.nextInt();
-
-                    if (escolhaManut == 1) {
-                        if (statusEq1 == 1) {
-                            statusEq1 = 4;
-                            System.out.println("Equipamento " + patrimonio1 + " encaminhado para manutencao.");
-                        } else if (statusEq1 == 4) {
-                            statusEq1 = 1;
-                            System.out.println("Equipamento " + patrimonio1 + " retornou da manutencao e esta disponivel.");
-                        } else {
-                            System.out.println("Operacao negada: somente equipamentos disponiveis podem ir para manutencao.");
+                    case 10:
+                        System.out.print("Codigo de patrimonio (numero): ");
+                        int novoPat = Integer.parseInt(scanner.nextLine().trim());
+                        System.out.print("Nome do equipamento: ");
+                        String novoNome = scanner.nextLine();
+                        System.out.print("Descricao: ");
+                        String novaDesc = scanner.nextLine();
+                        String[] categorias = service.getCategorias();
+                        for (int i = 0; i < categorias.length; i++) {
+                            System.out.println((i + 1) + " - " + categorias[i]);
                         }
-                    } else if (escolhaManut == 2) {
-                        if (statusEq2 == 1) {
-                            statusEq2 = 4;
-                            System.out.println("Equipamento " + patrimonio2 + " encaminhado para manutencao.");
-                        } else if (statusEq2 == 4) {
-                            statusEq2 = 1;
-                            System.out.println("Equipamento " + patrimonio2 + " retornou da manutencao e esta disponivel.");
-                        } else {
-                            System.out.println("Operacao negada: somente equipamentos disponiveis podem ir para manutencao.");
+                        System.out.print("Escolha a categoria: ");
+                        int idxCat = Integer.parseInt(scanner.nextLine().trim()) - 1;
+                        if (idxCat < 0 || idxCat >= categorias.length) {
+                            throw new IllegalArgumentException("Categoria invalida.");
                         }
-                    } else if (escolhaManut == 3) {
-                        if (statusEq3 == 1) {
-                            statusEq3 = 4;
-                            System.out.println("Equipamento " + patrimonio3 + " encaminhado para manutencao.");
-                        } else if (statusEq3 == 4) {
-                            statusEq3 = 1;
-                            System.out.println("Equipamento " + patrimonio3 + " retornou da manutencao e esta disponivel.");
-                        } else {
-                            System.out.println("Operacao negada: somente equipamentos disponiveis podem ir para manutencao.");
+                        Equipamento novoEq = new Equipamento(novoPat, novoNome, novaDesc, categorias[idxCat]);
+                        service.cadastrarEquipamento(usuarioAtual, novoEq);
+                        System.out.println("Equipamento cadastrado: " + novoEq);
+                        break;
+
+                    case 11:
+                        System.out.println("\nUsuarios disponiveis:");
+                        for (Usuario u : service.getUsuarios()) {
+                            System.out.println(" - " + u.obterResumo());
                         }
-                    } else {
-                        System.out.println("Equipamento invalido.");
-                    }
-                    break;
+                        System.out.print("Digite a matricula para logar: ");
+                        int matLogin = Integer.parseInt(scanner.nextLine().trim());
+                        usuarioAtual = service.buscarUsuario(matLogin);
+                        System.out.println("Usuario alterado para: " + usuarioAtual.getNomeCompleto());
+                        break;
 
-                case 7:
-                    System.out.print("Quantos dias deseja avancar? ");
-                    int diasAvancar = scanner.nextInt();
-                    if (diasAvancar > 0) {
-                        diaAtual += diasAvancar;
-                        System.out.println("Dia atual atualizado para " + diaAtual + ".");
-                    } else {
-                        System.out.println("Informe um numero positivo de dias.");
-                    }
-                    break;
+                    case 0:
+                        System.out.println("Encerrando CampusLab.");
+                        break;
 
-                case 8:
-                    usuarioAtivo = !usuarioAtivo;
-                    System.out.println("Situacao cadastral do solicitante alterada para: " + (usuarioAtivo ? "Ativo" : "Inativo"));
-                    break;
-
-                case 0:
-                    System.out.println("Encerrando CampusLab.");
-                    break;
-
-                default:
-                    System.out.println("Opcao invalida.");
+                    default:
+                        System.out.println("Opcao invalida.");
+                }
+            } catch (NumberFormatException e) {
+                System.out.println("Entrada invalida: digite apenas numeros inteiros.");
+            } catch (RegraNegocioException | IllegalArgumentException e) {
+                System.out.println("Operacao negada: " + e.getMessage());
             }
         }
 
         scanner.close();
-    }
-
-    static String textoStatus(int status) {
-        if (status == 1) {
-            return "Disponivel";
-        } else if (status == 2) {
-            return "Reservado (Aguardando analise)";
-        } else if (status == 3) {
-            return "Emprestado (Ativo)";
-        } else {
-            return "Em Manutencao";
-        }
-    }
-
-    static void exibirEquipamento(int patrimonio, String nome, String categoria, int status, int retirada, int previsto, int diaAtual) {
-        String linha = "Patrimonio " + patrimonio + " | " + nome + " (" + categoria + ") | Status: " + textoStatus(status);
-        if (status == 3) {
-            linha += " | Retirada: dia " + retirada + " | Previsto: dia " + previsto;
-            if (diaAtual > previsto) {
-                linha += " [ATRASADO]";
-            }
-        }
-        System.out.println(linha);
     }
 }
